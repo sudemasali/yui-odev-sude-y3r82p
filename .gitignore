@@ -1,0 +1,21 @@
+# Build outputs
+target/
+node_modules/
+dist/
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
