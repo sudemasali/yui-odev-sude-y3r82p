@@ -8,13 +8,21 @@ import com.finflow.transaction.dto.DepositRequest;
 import com.finflow.transaction.dto.WithdrawalRequest;
 import com.finflow.transaction.dto.TransferRequest;
 import com.finflow.transaction.dto.TransactionResponse;
+import com.finflow.transaction.dto.PageResponse;
+
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.UUID;
+import java.time.Instant;
+import java.util.Set;
 
 @Service
 public class TransactionService {
@@ -158,6 +166,76 @@ public class TransactionService {
 
         return toResponse(transaction);
     }
+
+    @Transactional(readOnly = true)
+public PageResponse<TransactionResponse> getAccountTransactions(
+        Long accountId,
+        TransactionType type,
+        TransactionStatus status,
+        Instant startDate,
+        Instant endDate,
+        BigDecimal minAmount,
+        BigDecimal maxAmount,
+        int page,
+        int size,
+        String sortBy,
+        String sortDirection) {
+
+    if (!accountRepository.existsById(accountId)) {
+        throw new IllegalArgumentException("Account not found");
+    }
+
+    if (startDate != null && endDate != null
+            && startDate.isAfter(endDate)) {
+        throw new IllegalArgumentException("Invalid date range");
+    }
+
+    if ((minAmount != null && minAmount.signum() < 0)
+            || (maxAmount != null && maxAmount.signum() < 0)) {
+        throw new IllegalArgumentException("Amount filters cannot be negative");
+    }
+
+    if (minAmount != null && maxAmount != null
+            && minAmount.compareTo(maxAmount) > 0) {
+        throw new IllegalArgumentException("Invalid amount range");
+    }
+
+    if (page < 0 || size < 1 || size > 100) {
+        throw new IllegalArgumentException("Invalid pagination parameters");
+    }
+
+    Set<String> allowedSortFields = Set.of(
+            "id", "createdAt", "amount", "type", "status"
+    );
+
+    if (!allowedSortFields.contains(sortBy)) {
+        throw new IllegalArgumentException("Invalid sort field");
+    }
+
+    Sort.Direction direction = Sort.Direction.fromString(sortDirection);
+
+    Sort sort = Sort.by(direction, sortBy);
+
+    if (!sortBy.equals("id")) {
+        sort = sort.and(Sort.by(direction, "id"));
+    }
+
+    Pageable pageable = PageRequest.of(page, size, sort);
+
+    Specification<Transaction> specification =
+            TransactionSpecification.belongsToAccount(accountId)
+                    .and(TransactionSpecification.hasType(type))
+                    .and(TransactionSpecification.hasStatus(status))
+                    .and(TransactionSpecification.createdAfter(startDate))
+                    .and(TransactionSpecification.createdBefore(endDate))
+                    .and(TransactionSpecification.minimumAmount(minAmount))
+                    .and(TransactionSpecification.maximumAmount(maxAmount));
+
+    return PageResponse.from(
+            transactionRepository.findAll(specification, pageable)
+                    .map(this::toResponse)
+    );
+}
 
     private Account findAccountForUpdate(Long id) {
 
