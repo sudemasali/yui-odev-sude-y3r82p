@@ -8,6 +8,8 @@ import com.finflow.transaction.TransactionRepository.TransactionAggregate;
 import com.finflow.transaction.TransactionStatus;
 import com.finflow.transaction.TransactionType;
 
+import com.finflow.exception.ResourceNotFoundException;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -106,9 +108,9 @@ public class ReportService {
             Long accountId) {
 
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Account not found"));
+        .orElseThrow(() ->
+                new ResourceNotFoundException(
+                        "Account not found"));
 
         List<TransactionAggregate> incoming =
                 transactionRepository.summarizeIncoming(accountId);

@@ -3,8 +3,11 @@ package com.finflow.account;
 import com.finflow.account.dto.AccountRequest;
 import com.finflow.account.dto.AccountResponse;
 import com.finflow.account.dto.AccountStatusRequest;
+
 import com.finflow.customer.Customer;
 import com.finflow.customer.CustomerRepository;
+
+import com.finflow.exception.ResourceNotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +35,7 @@ public class AccountService {
         Customer customer = customerRepository
                 .findById(request.customerId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Customer not found"));
+                        new ResourceNotFoundException("Customer not found"));
 
         Account account = new Account(
                 customer,
@@ -57,7 +60,7 @@ public class AccountService {
     public List<AccountResponse> getAccountsByCustomer(Long customerId) {
 
         if (!customerRepository.existsById(customerId)) {
-            throw new IllegalArgumentException("Customer not found");
+            throw new ResourceNotFoundException("Customer not found");
         }
 
         return accountRepository.findAllByCustomer_Id(customerId)
@@ -79,7 +82,7 @@ public AccountResponse updateAccountStatus(
     Account account = accountRepository
             .findByIdForUpdate(id)
             .orElseThrow(() ->
-                    new IllegalArgumentException("Account not found"));
+                    new ResourceNotFoundException("Account not found"));
 
     account.changeStatus(request.status());
 
@@ -91,7 +94,7 @@ public AccountResponse updateAccountStatus(
 
         return accountRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Account not found"));
+                        new ResourceNotFoundException("Account not found"));
     }
 
     private String generateAccountNumber() {

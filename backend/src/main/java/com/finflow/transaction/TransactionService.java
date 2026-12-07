@@ -9,7 +9,7 @@ import com.finflow.transaction.dto.WithdrawalRequest;
 import com.finflow.transaction.dto.TransferRequest;
 import com.finflow.transaction.dto.TransactionResponse;
 import com.finflow.transaction.dto.PageResponse;
-
+import com.finflow.exception.ResourceNotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -161,7 +161,7 @@ public class TransactionService {
         Transaction transaction = transactionRepository
                 .findByTransactionNumber(transactionNumber)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new ResourceNotFoundException(
                                 "Transaction not found"));
 
         return toResponse(transaction);
@@ -182,7 +182,7 @@ public PageResponse<TransactionResponse> getAccountTransactions(
         String sortDirection) {
 
     if (!accountRepository.existsById(accountId)) {
-        throw new IllegalArgumentException("Account not found");
+        throw new  ResourceNotFoundException("Account not found");
     }
 
     if (startDate != null && endDate != null
@@ -241,7 +241,7 @@ public PageResponse<TransactionResponse> getAccountTransactions(
 
         return accountRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new ResourceNotFoundException(
                                 "Account not found: " + id));
     }
 

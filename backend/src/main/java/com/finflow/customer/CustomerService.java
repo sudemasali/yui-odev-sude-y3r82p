@@ -1,9 +1,14 @@
 package com.finflow.customer;
-
 import com.finflow.customer.dto.CustomerRequest;
 import com.finflow.customer.dto.CustomerResponse;
+
+import com.finflow.exception.ResourceNotFoundException;
+import com.finflow.exception.ConflictException;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+
 
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +28,7 @@ public class CustomerService {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         if (customerRepository.existsByEmailIgnoreCase(email)) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new ConflictException("Email already exists");
         }
 
         Customer customer = new Customer(
@@ -51,12 +56,12 @@ public class CustomerService {
 
         Customer customer = customerRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Customer not found"));
+                        new ResourceNotFoundException("Customer not found"));
 
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         if (customerRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new ConflictException("Email already exists");
         }
 
         customer.update(
