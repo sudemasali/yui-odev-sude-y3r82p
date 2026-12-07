@@ -73,18 +73,20 @@ public class AccountService {
     }
 
     @Transactional
-    public AccountResponse updateAccountStatus(
-            Long id, AccountStatusRequest request) {
+public AccountResponse updateAccountStatus(
+        Long id, AccountStatusRequest request) {
 
-        Account account = findAccount(id);
+    Account account = accountRepository
+            .findByIdForUpdate(id)
+            .orElseThrow(() ->
+                    new IllegalArgumentException("Account not found"));
 
-        account.changeStatus(request.status());
+    account.changeStatus(request.status());
 
-        accountRepository.flush();
+    accountRepository.flush();
 
-        return toResponse(account);
-    }
-
+    return toResponse(account);
+}
     private Account findAccount(Long id) {
 
         return accountRepository.findById(id)

@@ -50,6 +50,49 @@ public class Account {
         this.status = status;
     }
 
+    public void deposit(BigDecimal amount) {
+    validateAmount(amount);
+    ensureActive();
+
+    BigDecimal newBalance = balance.add(amount);
+
+    if (newBalance.precision() - newBalance.scale() > 17) {
+        throw new IllegalArgumentException(
+                "Maximum balance exceeded");
+    }
+
+    this.balance = newBalance;
+}
+
+public void withdraw(BigDecimal amount) {
+    validateAmount(amount);
+    ensureActive();
+
+    if (balance.compareTo(amount) < 0) {
+        throw new IllegalArgumentException(
+                "Insufficient balance");
+    }
+
+    this.balance = balance.subtract(amount);
+}
+
+private void validateAmount(BigDecimal amount) {
+    if (amount == null
+            || amount.signum() <= 0
+            || amount.scale() > 2
+            || amount.precision() - amount.scale() > 17) {
+
+        throw new IllegalArgumentException("Invalid amount");
+    }
+}
+
+private void ensureActive() {
+    if (status != AccountStatus.ACTIVE) {
+        throw new IllegalArgumentException(
+                "Account is not active");
+    }
+}
+
     @PrePersist
     private void onCreate() {
         Instant now = Instant.now();
